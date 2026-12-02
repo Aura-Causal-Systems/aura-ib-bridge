@@ -1,0 +1,15 @@
+[Unit]
+Description=Aura IB Bridge (read-only link between TWS and Aura desks)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=@DATA@/app
+ExecStart=@DATA@/venv/bin/python -m ib_bridge.cli run
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target

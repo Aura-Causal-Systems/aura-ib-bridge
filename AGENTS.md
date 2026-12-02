@@ -36,3 +36,10 @@ Don't upload the installer by hand: browser uploads fail on slow uplinks. Re-run
 Run workflow with the tag. `build.ps1` must keep working with both conda (`.venv\python.exe`) and venv.
 The installer replaces the pre-0.3 "IB Copilot Bridge"; the app migrates `%APPDATA%\ib-copilot`
 config (token included) to `%APPDATA%\aura-ib-bridge` on first start.
+
+## Linux (0.4.0)
+ib_bridge/cli.py (run / pair / status / logs / port) is the headless entry; `packaging/linux/install.sh` installs a per-user venv in
+`~/.local/share/aura-ib-bridge` (runtime deps only: `requirements-runtime.txt`, no tray) and a systemd user unit.
+Config: `~/.config/aura-ib-bridge` (XDG), written 0600. The `linux` job in `release.yml` (ubuntu-24.04) runs pytest (incl.
+POSIX-only tests skipped on Windows), smoke-tests `cli run` + `/health` and attaches `Aura-IB-Bridge-Linux.tar.gz` +
+`SHA256SUMS-linux.txt`. Keep `*.sh` / `*.service` LF (`.gitattributes`). Tray stays Windows-only.

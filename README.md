@@ -89,3 +89,27 @@ Live findings against TWS (IB API quirks, event-contract modelling): [`docs/TWS-
 
 © Aura Causal Systems. All rights reserved. The source is published so traders can verify what the
 helper does; no license to reuse it is granted.
+
+## Linux (Ubuntu 24.04 and other systemd desktops)
+
+A background service with no tray icon. Needs Python 3.12 (`sudo apt install python3-venv` if the
+installer asks), runs as your user (no root), starts at login.
+
+```bash
+cd ~/Downloads
+tar -xzf Aura-IB-Bridge-Linux.tar.gz
+cd aura-ib-bridge && ./install.sh
+```
+
+The installer opens the desk's setup page already paired. Afterwards:
+
+| Command | What it does |
+|---|---|
+| `aura-ib-bridge status` | helper and TWS status |
+| `aura-ib-bridge pair` | open the desk setup page with the pairing link (`--print` to show it instead) |
+| `aura-ib-bridge port 7497` | TWS paper (7496 live, 4001/4002 IB Gateway); then `systemctl --user restart aura-ib-bridge` |
+| `aura-ib-bridge logs` | recent log lines (also `journalctl --user -u aura-ib-bridge`) |
+
+Settings and the token live in `~/.config/aura-ib-bridge/bridge.json` (owner-only permissions).
+Uninstall: `~/.local/share/aura-ib-bridge/uninstall.sh` (`--purge` also removes settings and token).
+TWS settings are the same as on Windows: API enabled, read-only API ticked, port 7496 (live) or 7497 (paper).

@@ -1,4 +1,5 @@
-"""Bridge configuration: %APPDATA%\\aura-ib-bridge\\bridge.json (override with IB_BRIDGE_CONFIG).
+"""Bridge configuration: %APPDATA%\\aura-ib-bridge\\bridge.json on Windows, $XDG_CONFIG_HOME (default
+~/.config)/aura-ib-bridge/bridge.json on Linux (override with IB_BRIDGE_CONFIG).
 
 On first run the file is created with a fresh bearer token. The token is the
 only credential a desk needs. The tray app hands it to a desk through a pairing
@@ -71,7 +72,10 @@ class BridgeConfig:
 
 
 def _appdata() -> Path:
-    return Path(os.environ.get("APPDATA") or str(Path.home()))
+    """Per-user settings root: %APPDATA% on Windows, the XDG config directory elsewhere."""
+    if os.name == "nt":
+        return Path(os.environ.get("APPDATA") or str(Path.home()))
+    return Path(os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config"))
 
 
 def config_dir() -> Path:
@@ -107,6 +111,13 @@ def save_config(cfg: BridgeConfig) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     data = asdict(cfg)
     data.pop("path", None)
+    if os.name != "nt":
+        # The file holds the bearer token: owner read/write only, created that way (no readable window).
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(json.dumps(data, indent=2))
+        os.chmod(path, 0o600)
+        return
     path.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 

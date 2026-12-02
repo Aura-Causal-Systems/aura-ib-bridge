@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# Linux scripts and units must keep LF line endings in every checkout
+*.sh text eol=lf
+*.service text eol=lf
