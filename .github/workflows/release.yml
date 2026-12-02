@@ -85,7 +85,7 @@ jobs:
           python -m pytest -q
           bash -n packaging/linux/install.sh packaging/linux/uninstall.sh
 
-      - name: Smoke test the background service command (no TWS: must start and report not connected)
+      - name: Smoke test the background service without TWS (must start and report not connected)
         run: |
           export IB_BRIDGE_CONFIG="$RUNNER_TEMP/bridge/bridge.json"
           python -m ib_bridge.cli run & pid=$!
