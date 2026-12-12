@@ -5,6 +5,7 @@
     python -m ib_bridge.cli status   # is the helper up, is TWS connected
     python -m ib_bridge.cli logs     # print the last log lines
     python -m ib_bridge.cli port 7497  # switch TWS port (7496 live, 7497 paper, 4001/4002 Gateway)
+    python -m ib_bridge.cli restart  # restart the background service (systemd on Linux, launchd on macOS)
 
 Same guarantees as the tray app: read-only, loopback bind, bearer token. The token is only
 ever placed in the pairing URL fragment (never sent to a server) and is not logged.
@@ -14,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import logging
 import logging.handlers
 import shutil
@@ -30,6 +32,7 @@ from .config import load_config, log_path, save_config
 from .desks import discover_pair_path
 
 log = logging.getLogger("ib_bridge.cli")
+LAUNCHD_LABEL = "com.auracausal.ib-bridge"
 KNOWN_PORTS = {7496: "TWS live", 7497: "TWS paper", 4001: "IB Gateway live", 4002: "IB Gateway paper"}
 
 
@@ -45,12 +48,13 @@ def _setup_logging(level: str) -> None:
     fmt = logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
     file_handler = logging.handlers.RotatingFileHandler(path, maxBytes=2_000_000, backupCount=3, encoding="utf-8")
     file_handler.setFormatter(fmt)
-    console = logging.StreamHandler(sys.stderr)  # systemd captures this in the user journal
-    console.setFormatter(fmt)
     root = logging.getLogger()
     root.setLevel(getattr(logging, level.upper(), logging.INFO))
     root.addHandler(file_handler)
-    root.addHandler(console)
+    if not os.environ.get("AURA_BRIDGE_NO_CONSOLE_LOG"):  # launchd: the rotating file is the log; stderr keeps crashes only
+        console = logging.StreamHandler(sys.stderr)  # systemd captures this in the user journal
+        console.setFormatter(fmt)
+        root.addHandler(console)
     logging.getLogger("ib_async").setLevel(logging.WARNING)
     logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
 
@@ -86,7 +90,7 @@ def pairing_link(desk_id: str | None = None) -> tuple[str | None, str]:
 
 
 def _open_in_browser(url: str) -> bool:
-    opener = shutil.which("xdg-open")
+    opener = shutil.which("open" if sys.platform == "darwin" else "xdg-open")
     if opener:
         try:
             subprocess.Popen([opener, url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
@@ -125,12 +129,12 @@ def cmd_status(_args: argparse.Namespace) -> int:
     except urllib.error.HTTPError as e:
         if e.code == 401:
             print(f"Helper: something is running on port {cfg.bind_port} but rejected this settings file's token "
-                  "(another copy of the helper, or settings changed). Restart: systemctl --user restart aura-ib-bridge")
+                  "(another copy of the helper, or settings changed). Restart it: aura-ib-bridge restart")
         else:
             print(f"Helper: answered HTTP {e.code} on port {cfg.bind_port}")
         return 1
     except OSError:
-        print(f"Helper: not running on port {cfg.bind_port}. Start it with: systemctl --user start aura-ib-bridge")
+        print(f"Helper: not running on port {cfg.bind_port}. Start it with: aura-ib-bridge restart")
         return 1
     print(f"Helper: running (API {health.get('api_version')}) | TWS connected: {health.get('connected')} | "
           f"mode: {health.get('trading_mode') or 'n/a'}")
@@ -152,9 +156,27 @@ def cmd_port(args: argparse.Namespace) -> int:
     cfg = load_config(announce=False)
     cfg.tws_port = args.port
     save_config(cfg)
-    print(f"TWS port set to {args.port} ({KNOWN_PORTS.get(args.port, 'custom')}). Restart the helper to apply: "
-          "systemctl --user restart aura-ib-bridge")
+    print(f"TWS port set to {args.port} ({KNOWN_PORTS.get(args.port, 'custom')}). Apply it with: aura-ib-bridge restart")
     return 0
+
+
+def service_restart_command() -> list[str] | None:
+    """The OS command that (re)starts the installed background service, or None without one."""
+    if sys.platform == "darwin":
+        return ["launchctl", "kickstart", "-k", f"gui/{os.getuid()}/{LAUNCHD_LABEL}"]
+    if sys.platform.startswith("linux"):
+        return ["systemctl", "--user", "restart", "aura-ib-bridge.service"]
+    return None
+
+
+def cmd_restart(_args: argparse.Namespace) -> int:
+    command = service_restart_command()
+    if command is None:
+        print("No background service on this system: quit and reopen the helper from its tray icon instead.")
+        return 1
+    result = subprocess.run(command, check=False)
+    print("Helper restarted." if result.returncode == 0 else f"Restart failed ({' '.join(command)} exited {result.returncode}).")
+    return result.returncode
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -172,6 +194,7 @@ def main(argv: list[str] | None = None) -> int:
     t = sub.add_parser("port", help="set the TWS / Gateway API port")
     t.add_argument("port", type=int)
     t.set_defaults(func=cmd_port)
+    sub.add_parser("restart", help="restart the background service").set_defaults(func=cmd_restart)
     args = parser.parse_args(argv)
     return args.func(args)
 

@@ -61,7 +61,7 @@ cat <<EOF
 Done. The helper now starts automatically when you log in.
   $APP status     helper and TWS status
   $APP pair       open the desk setup page with your pairing link
-  $APP port 7497  use TWS paper (7496 live, 4001/4002 IB Gateway), then: systemctl --user restart $APP
+  $APP port 7497  use TWS paper (7496 live, 4001/4002 IB Gateway), then: $APP restart
   $APP logs       recent log lines
 Uninstall: $DATA/uninstall.sh  (add --purge to also remove the token and settings)
 EOF

@@ -3,3 +3,4 @@
 # Linux scripts and units must keep LF line endings in every checkout
 *.sh text eol=lf
 *.service text eol=lf
+*.plist text eol=lf

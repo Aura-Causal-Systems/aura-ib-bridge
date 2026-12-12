@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import re
+import ssl
 import urllib.request
 from typing import Callable
 
@@ -24,8 +25,18 @@ Fetcher = Callable[[str, float], bytes]
 
 def _http_get(url: str, timeout: float) -> bytes:
     req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "AuraIBBridge"})
-    with urllib.request.urlopen(req, timeout=timeout) as res:  # noqa: S310 - https desk origins from local config
+    with urllib.request.urlopen(req, timeout=timeout, context=_tls_context()) as res:  # noqa: S310 - https desk origins from local config
         return res.read(4096)
+
+
+def _tls_context() -> ssl.SSLContext:
+    """System CA store, or certifi's when installed: python.org's macOS Python ships without CA certificates."""
+    try:
+        import certifi  # type: ignore[import-not-found]
+
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        return ssl.create_default_context()
 
 
 def valid_pair_path(value: object) -> str | None:

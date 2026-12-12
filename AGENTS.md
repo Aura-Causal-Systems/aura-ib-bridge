@@ -43,3 +43,10 @@ ib_bridge/cli.py (run / pair / status / logs / port) is the headless entry; `pac
 Config: `~/.config/aura-ib-bridge` (XDG), written 0600. The `linux` job in `release.yml` (ubuntu-24.04) runs pytest (incl.
 POSIX-only tests skipped on Windows), smoke-tests `cli run` + `/health` and attaches `Aura-IB-Bridge-Linux.tar.gz` +
 `SHA256SUMS-linux.txt`. Keep `*.sh` / `*.service` LF (`.gitattributes`). Tray stays Windows-only.
+
+## macOS (0.5.0)
+Same `cli.py`; `packaging/macos/install.sh` finds Python 3.12+ (PATH, Homebrew, python.org), installs to
+`~/Library/Application Support/AuraIBBridge` (+ `certifi`: python.org Python has no CA store; `desks._tls_context`) and a
+launch agent `com.auracausal.ib-bridge` (`cli.LAUNCHD_LABEL`; template filled by Python with XML escaping). Config:
+`~/Library/Application Support/aura-ib-bridge`. `aura-ib-bridge restart` = launchctl kickstart / systemctl --user restart.
+The `macos` job (macos-14) tests, lints the plist and attaches `Aura-IB-Bridge-macOS.tar.gz` + `SHA256SUMS-macos.txt`.

@@ -107,9 +107,26 @@ The installer opens the desk's setup page already paired. Afterwards:
 |---|---|
 | `aura-ib-bridge status` | helper and TWS status |
 | `aura-ib-bridge pair` | open the desk setup page with the pairing link (`--print` to show it instead) |
-| `aura-ib-bridge port 7497` | TWS paper (7496 live, 4001/4002 IB Gateway); then `systemctl --user restart aura-ib-bridge` |
+| `aura-ib-bridge port 7497` | TWS paper (7496 live, 4001/4002 IB Gateway); then `aura-ib-bridge restart` |
 | `aura-ib-bridge logs` | recent log lines (also `journalctl --user -u aura-ib-bridge`) |
 
 Settings and the token live in `~/.config/aura-ib-bridge/bridge.json` (owner-only permissions).
 Uninstall: `~/.local/share/aura-ib-bridge/uninstall.sh` (`--purge` also removes settings and token).
 TWS settings are the same as on Windows: API enabled, read-only API ticked, port 7496 (live) or 7497 (paper).
+
+## macOS (Apple silicon and Intel)
+
+Same command line as Linux, run by a per-user launch agent (no admin rights, starts at login).
+Needs Python 3.12 or newer: install it once from https://www.python.org/downloads/macos/ (or
+`brew install python@3.12`). In Terminal:
+
+```bash
+cd ~/Downloads
+tar -xzf Aura-IB-Bridge-macOS.tar.gz
+cd aura-ib-bridge && ./install.sh
+```
+
+The installer opens the desk's setup page already paired. Commands: `aura-ib-bridge status | pair | port <n> | restart | logs`
+(the installer prints how to add `~/.local/bin` to your PATH if needed). Settings and token:
+`~/Library/Application Support/aura-ib-bridge/bridge.json` (owner-only). Uninstall:
+`"~/Library/Application Support/AuraIBBridge/uninstall.sh"` (`--purge` also removes settings and token).

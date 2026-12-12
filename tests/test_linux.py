@@ -5,13 +5,14 @@ from __future__ import annotations
 import inspect
 import os
 import stat
+import sys
 
 import pytest
 
 from ib_bridge import cli, config
 
 
-@pytest.mark.skipif(os.name == "nt", reason="POSIX path and permission rules")
+@pytest.mark.skipif(os.name == "nt" or sys.platform == "darwin", reason="POSIX path and permission rules")
 def test_linux_settings_use_xdg_config_and_owner_only_file(tmp_path, monkeypatch):
     monkeypatch.delenv("IB_BRIDGE_CONFIG", raising=False)
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
@@ -22,7 +23,7 @@ def test_linux_settings_use_xdg_config_and_owner_only_file(tmp_path, monkeypatch
     assert len(cfg.token) > 30
 
 
-@pytest.mark.skipif(os.name == "nt", reason="POSIX path rules")
+@pytest.mark.skipif(os.name == "nt" or sys.platform == "darwin", reason="POSIX path rules")
 def test_linux_default_is_dot_config(monkeypatch, tmp_path):
     monkeypatch.delenv("IB_BRIDGE_CONFIG", raising=False)
     monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
